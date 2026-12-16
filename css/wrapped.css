@@ -67,6 +67,7 @@ body.wr-lock { overflow: hidden; }
 
 .wr-hero { font-size: 29cqw; font-weight: 900; line-height: .92; letter-spacing: -.04em; color: var(--acc); font-variant-numeric: tabular-nums; }
 .wr-hero-md { font-size: 21cqw; }
+.wr-hero-money { font-size: 15.5cqw; white-space: nowrap; }
 .wr-hero-word { font-size: 12.5cqw; line-height: 1; letter-spacing: -.03em; max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; }
 
 /* intro */

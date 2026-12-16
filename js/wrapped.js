@@ -157,6 +157,17 @@ function wrCompute(bandaiId, year) {
         teamRank = { n: team.length, evRank, wrRank: wrIdx >= 0 ? wrIdx + 1 : null, wrN: qual.length };
     }
 
+    // Inscrições: moedas vêm em formatos variados (R$, BRL, brl, BR, vazio) → tudo isso é real
+    const spent = {}; let paidEvents = 0, freeEvents = 0, priciest = null;
+    for (const e of evs) {
+        const fee = Number(e._entry_fee);
+        if (!Number.isFinite(fee) || fee <= 0) { if (e._entry_fee != null) freeEvents++; continue; }
+        const raw = String(e._entry_fee_currency || '').trim().toUpperCase();
+        const cur = (!raw || /^(R\$|BRL|BR|\d+)$/.test(raw)) ? 'BRL' : raw;
+        spent[cur] = (spent[cur] || 0) + fee; paidEvents++;
+        if (cur === 'BRL' && (!priciest || fee > priciest.fee)) priciest = { fee, ev: e };
+    }
+
     const bounty = W * 1_000_000 + top4 * 5_000_000 + wins1 * 20_000_000;
 
     const d = {
@@ -167,7 +178,7 @@ function wrCompute(bandaiId, year) {
         best, wins1, top4, perfect, months, days, topMonth, topDay,
         stores: storeList, topStore: storeList[0] || null,
         bestW, streakStart, streakEnd: bestWEnd, worstL,
-        rival, nemesis, victim, teamRank, bounty,
+        rival, nemesis, victim, teamRank, bounty, spent, paidEvents, freeEvents, priciest,
         lp: null, // preenchido por wrLoadLogPose
     };
     d.persona = wrPersona(d);
@@ -251,6 +262,20 @@ function wrBuildSlides(d) {
         <div class="wr-hero wr-hero-md">${wrNum(d.rounds)}</div>
         <p class="wr-line">partidas.</p>
         <p class="wr-sub">Dá cerca de ${wrInt(d.hours)} horas de mesa, contando ${WR_MIN_PER_ROUND} minutos por rodada.</p>` });
+
+    const brl = d.spent.BRL || 0;
+    const others = Object.entries(d.spent).filter(([c]) => c !== 'BRL');
+    if (brl > 0 || others.length) {
+        const main = brl > 0;
+        const per = main ? brl / Math.max(1, d.paidEvents - others.length) : 0;
+        S.push({ theme: 'ink', html: `
+            <p class="wr-line">Em inscrições, você investiu</p>
+            <div class="wr-hero wr-hero-money">${main ? 'R$ ' + wrNum(brl) : others.map(([c, v]) => c + ' ' + wrNum(v)).join(' + ')}</div>
+            <p class="wr-line">${d.paidEvents} torneio${d.paidEvents > 1 ? 's' : ''} pago${d.paidEvents > 1 ? 's' : ''}${d.freeEvents ? ` e ${d.freeEvents} gratuito${d.freeEvents > 1 ? 's' : ''}` : ''}.</p>
+            ${main ? `<p class="wr-sub">Média de R$ ${wrInt(per)} por inscrição${d.W ? `, ou R$ ${wrInt(brl / d.W)} por vitória` : ''}.</p>` : ''}
+            ${main && others.length ? `<p class="wr-sub">Mais ${others.map(([c, v]) => wrInt(v) + ' ' + c).join(' e ')} em outras moedas.</p>` : ''}
+            ${d.priciest && d.priciest.fee >= per * 2 ? `<p class="wr-sub">A mais cara: R$ ${wrInt(d.priciest.fee)} em ${wrEsc(d.priciest.ev._event_name || 'um torneio')}.</p>` : ''}` });
+    }
 
     const delta = d.prevWinRate != null ? d.winRate - d.prevWinRate : null;
     const C = 2 * Math.PI * 54;
