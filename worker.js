@@ -2244,6 +2244,49 @@ async function handleEventDeckPut(request, env, cors, eventId) {
     return json({ ok: true, eventId, leaderId }, 200, cors);
 }
 
+// ── Notas por round (dado + turno ímpar/par) ───────────────────────────────────
+// KV: roundnotes:<userId> → { [eventId]: { [roundIdx]: { d: 1 (ganhou o dado), f: 'odd'|'even' } } }
+// 'odd' = jogou nos turnos ímpares (foi primeiro); 'even' = foi segundo.
+
+async function getRoundNotes(env, userId) {
+    const raw = await env.AUTH_KV.get('roundnotes:' + userId);
+    return raw ? JSON.parse(raw) : {};
+}
+
+async function handleRoundNotesGet(request, env, cors) {
+    const user = await authenticate(request, env);
+    if (!user) return json({ error: 'Unauthorized' }, 401, cors);
+    return json({ notes: await getRoundNotes(env, user.id) }, 200, cors);
+}
+
+async function handleRoundNotePut(request, env, cors, eventId, roundIdx) {
+    const user = await authenticate(request, env);
+    if (!user) return json({ error: 'Unauthorized' }, 401, cors);
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(eventId)) return json({ error: 'eventId inválido' }, 400, cors);
+    if (!/^\d{1,2}$/.test(roundIdx)) return json({ error: 'round inválido' }, 400, cors);
+
+    let body;
+    try { body = await request.json(); } catch { return json({ error: 'Invalid JSON' }, 400, cors); }
+    if (body.wentFirst !== undefined && body.wentFirst !== null && body.wentFirst !== 'odd' && body.wentFirst !== 'even') {
+        return json({ error: 'wentFirst inválido' }, 400, cors);
+    }
+
+    const notes = await getRoundNotes(env, user.id);
+    if (!(eventId in notes) && Object.keys(notes).length >= EVENT_DECKS_MAX) {
+        return json({ error: 'Limite de torneios atingido' }, 400, cors);
+    }
+    const ev  = notes[eventId] || {};
+    const cur = ev[roundIdx] || {};
+    if (body.wonDice   !== undefined) { if (body.wonDice) cur.d = 1; else delete cur.d; }
+    if (body.wentFirst !== undefined) { if (body.wentFirst) cur.f = body.wentFirst; else delete cur.f; }
+
+    if (Object.keys(cur).length) ev[roundIdx] = cur; else delete ev[roundIdx];
+    if (Object.keys(ev).length) notes[eventId] = ev; else delete notes[eventId];
+
+    await env.AUTH_KV.put('roundnotes:' + user.id, JSON.stringify(notes));
+    return json({ ok: true, eventId, round: Number(roundIdx), note: cur }, 200, cors);
+}
+
 // ── Deck Mapping: Events (torneio + deck list) ─────────────────────────────────
 
 function newDeckMapId() { return 'dmp_' + crypto.randomUUID().replace(/-/g, '').slice(0, 12); }
@@ -2455,6 +2498,10 @@ export default {
             if (path === '/my-event-decks'       && method === 'GET')  return handleEventDecksGet(request, env, cors);
             const eventDeckMatch = path.match(/^\/my-event-decks\/([^/]+)$/);
             if (eventDeckMatch && method === 'PUT') return handleEventDeckPut(request, env, cors, decodeURIComponent(eventDeckMatch[1]));
+
+            if (path === '/my-round-notes'       && method === 'GET')  return handleRoundNotesGet(request, env, cors);
+            const roundNoteMatch = path.match(/^\/my-round-notes\/([^/]+)\/(\d+)$/);
+            if (roundNoteMatch && method === 'PUT') return handleRoundNotePut(request, env, cors, decodeURIComponent(roundNoteMatch[1]), roundNoteMatch[2]);
 
             if (path === '/my-matches'           && method === 'GET')  return handleMatchesGet(request, env, cors);
             if (path === '/my-matches'           && method === 'POST') return handleMatchesPost(request, env, cors);

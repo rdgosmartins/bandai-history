@@ -486,6 +486,19 @@
         .deck-select:disabled { opacity: 0.6; }
         .deck-na { color: var(--muted); }
 
+        /* Dado e turno (ímpar/par) por round */
+        .rn-dice-cell, .rn-turn-cell { white-space: nowrap; }
+        .rn-dice-btn { background: none; border: none; padding: 0.1rem 0.25rem; font-size: 1.15rem; line-height: 1; cursor: pointer; border-radius: 6px; filter: grayscale(1); opacity: 0.3; transition: opacity .15s, filter .15s, transform .1s; }
+        .rn-dice-btn:hover { opacity: 0.6; }
+        .rn-dice-btn:active { transform: scale(0.9); }
+        .rn-dice-btn.on { filter: none; opacity: 1; }
+        .rn-dice-btn:disabled { cursor: wait; }
+        .rn-turn { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+        .rn-turn button { background: var(--card); color: var(--muted); border: none; padding: 0.15rem 0.5rem; font-size: 0.7rem; cursor: pointer; }
+        .rn-turn button + button { border-left: 1px solid var(--border); }
+        .rn-turn button.on { background: var(--accent, #048a81); color: #fff; font-weight: 600; }
+        .rn-turn button:disabled { cursor: wait; }
+
         /* ── Achievements ──────────────────────────────────────────────────── */
         .achievements-grid {
             display: grid;

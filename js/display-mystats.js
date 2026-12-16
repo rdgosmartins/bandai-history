@@ -267,10 +267,10 @@ function displayResults(userName, totalW, totalL, periodMap, playerMap, eventDat
             let roundsHtml = `<div class="tourney-rounds-wrap">
                 <table class="tourney-rounds-table">
                     <thead><tr>
-                        <th>Round</th><th>Opponent</th><th>Result</th><th>Games</th>
+                        <th>Round</th><th>Opponent</th><th>Result</th><th>Games</th><th>Dado</th><th>Turno</th>
                     </tr></thead><tbody>`;
             if (ev.rounds.length === 0) {
-                roundsHtml += `<tr><td colspan="4" style="padding:0.8rem;color:var(--muted);">
+                roundsHtml += `<tr><td colspan="6" style="padding:0.8rem;color:var(--muted);">
                     ${ev._history_error
                         ? `History unavailable (${ev._history_error}); showing cached event metadata only.`
                         : 'No rounds available for this event.'}
@@ -281,11 +281,13 @@ function displayResults(userName, totalW, totalL, periodMap, playerMap, eventDat
                     const gw = r.win_count  ?? (r.is_win ? 1 : 0);
                     const gl = r.lose_count ?? (r.is_win ? 0 : 1);
                     const rColor = r.is_win ? 'var(--win)' : 'var(--loss)';
-                    roundsHtml += `<tr>
+                    roundsHtml += `<tr data-round="${i}">
                         <td style="color:var(--muted)">R${i + 1}</td>
                         <td>${oppName}</td>
                         <td style="color:${rColor};font-weight:600">${r.is_win ? 'Win' : 'Loss'}</td>
                         <td class="td-num">${gw}-${gl}</td>
+                        <td class="rn-dice-cell"><span class="deck-na">…</span></td>
+                        <td class="rn-turn-cell"></td>
                     </tr>`;
                 });
             }
@@ -297,8 +299,10 @@ function displayResults(userName, totalW, totalL, periodMap, playerMap, eventDat
                 if (isExpanded) {
                     const expandTr = document.createElement('tr');
                     expandTr.className = 'tourney-expand-row';
+                    expandTr.dataset.eventId = String(evId ?? '').replace(/[^A-Za-z0-9_-]/g, '');
                     expandTr.innerHTML = `<td colspan="${cols}">${roundsHtml}</td>`;
                     tr.after(expandTr);
+                    roundNotesHydrate(expandTr);
                 } else {
                     const next = tr.nextElementSibling;
                     if (next?.classList.contains('tourney-expand-row')) next.remove();
