@@ -598,7 +598,12 @@ async function wrShare() {
 
 // ── Aba "Wrapped" ────────────────────────────────────────────────────────────
 
-async function loadWrappedTab() {
+function loadWrappedTab() {
+    WR.loading = wrLoadTabInner();
+    return WR.loading;
+}
+
+async function wrLoadTabInner() {
     const el = document.getElementById('wrappedTab');
     if (!el) return;
     el.innerHTML = '<p class="wr-land-msg">Carregando o seu ano…</p>';
@@ -663,3 +668,88 @@ function wrPickPlayer(id) {
     wrRenderLanding();
 }
 function wrPickYear(y) { WR.year = +y; wrRenderLanding(); }
+
+
+// ── Popup de entrada no dashboard ────────────────────────────────────────────
+// Aparece uma vez por sessão quando o jogador tem torneios no ano corrente.
+// "Não mostrar mais" grava a escolha no navegador (por ano).
+
+const WR_PROMO_SESSION = y => `wr-promo-seen-${y}`;
+const WR_PROMO_OFF     = y => `wr-promo-off-${y}`;
+
+async function wrMaybeShowPromo() {
+    try {
+        const year = new Date().getFullYear();
+        if (sessionStorage.getItem(WR_PROMO_SESSION(year)) || localStorage.getItem(WR_PROMO_OFF(year))) return;
+        const user = await window._authUserPromise;
+        if (!user) return;
+        if (typeof CacheStore !== 'undefined' && CacheStore.ready) await CacheStore.ready;
+        // o mapa de nomes chega depois do login; espera até ~20 s
+        for (let i = 0; i < 66 && !Object.keys(App.usernameMap || {}).length; i++) await sleep(300);
+        await loadAllCachesFromServer();
+        const id = await wrDefaultBandaiId();
+        if (!id) return;
+        const d = wrCompute(id, year);
+        if (!d || d.events < 1) return;
+        sessionStorage.setItem(WR_PROMO_SESSION(year), '1');
+        wrShowPromo(d, id);
+    } catch (e) { console.warn('[Wrapped] popup não exibido:', e); }
+}
+
+function wrShowPromo(d, id) {
+    if (document.getElementById('wrPromo')) return;
+    const ov = document.createElement('div');
+    ov.id = 'wrPromo';
+    ov.className = 'wr-promo';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-modal', 'true');
+    ov.setAttribute('aria-labelledby', 'wrPromoTitle');
+    ov.innerHTML = `
+        <div class="wr-promo-card">
+            <button type="button" class="wr-promo-x" aria-label="Fechar">&times;</button>
+            <div class="wr-promo-poster" aria-hidden="true">
+                <div class="wr-promo-wanted">WANTED</div>
+                <div class="wr-promo-flag">🏴‍☠️</div>
+                <div class="wr-promo-name">${wrEsc(d.name)}</div>
+                <div class="wr-promo-bounty">฿ ${wrNum(d.bounty, 0)}</div>
+            </div>
+            <div class="wr-promo-copy">
+                <h2 id="wrPromoTitle">Seu Wrapped ${d.year} chegou.</h2>
+                <p>${d.events} torneios e ${wrInt(d.rounds)} partidas. Veja o seu ano no OPTCG e descubra o valor da sua cabeça.</p>
+                <div class="wr-promo-btns">
+                    <button type="button" class="wr-btn wr-btn-main wr-promo-go">Ver meu Wrapped</button>
+                    <button type="button" class="wr-btn wr-promo-later">Agora não</button>
+                </div>
+                <button type="button" class="wr-promo-off">Não mostrar mais</button>
+            </div>
+        </div>`;
+    document.body.appendChild(ov);
+
+    const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    ov.addEventListener('pointerdown', e => { if (e.target === ov) close(); });
+    ov.querySelector('.wr-promo-x').onclick = close;
+    ov.querySelector('.wr-promo-later').onclick = close;
+    ov.querySelector('.wr-promo-off').onclick = () => { try { localStorage.setItem(WR_PROMO_OFF(d.year), '1'); } catch {} close(); };
+    ov.querySelector('.wr-promo-go').onclick = async () => {
+        close();
+        WR.bandaiId = id; WR.year = d.year;
+        switchTab('wrapped');
+        await WR.loading;
+        openWrapped();
+    };
+    ov.querySelector('.wr-promo-go').focus();
+    wrAnimate(ov);
+}
+
+// Destaque "novo" no botão da aba até a primeira visita
+function wrMarkTabNew() {
+    const btn = document.getElementById('tabWrapped');
+    if (!btn || localStorage.getItem('wr-tab-visited')) return;
+    btn.classList.add('wr-tab-new');
+    btn.addEventListener('click', () => { try { localStorage.setItem('wr-tab-visited', '1'); } catch {} btn.classList.remove('wr-tab-new'); }, { once: true });
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { wrMarkTabNew(); wrMaybeShowPromo(); });
+else { wrMarkTabNew(); wrMaybeShowPromo(); }
