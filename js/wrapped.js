@@ -16,7 +16,7 @@ const WR = {
 const WR_MONTHS   = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const WR_MONTH_AB = ['J','F','M','A','M','J','J','A','S','O','N','D'];
 const WR_DAYS     = ['domingos','segundas','terças','quartas','quintas','sextas','sábados'];
-const WR_MIN_PER_ROUND = 50;
+const WR_MIN_PER_ROUND = 25;
 
 function wrEsc(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
