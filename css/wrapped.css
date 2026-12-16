@@ -219,3 +219,17 @@ body.wr-lock { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
     .wr-promo, .wr-promo-poster, .tab-btn.wr-tab-new::after { animation: none; }
 }
+
+/* ── Sincronização antes do Wrapped ──────────────────────────────────────── */
+.wr-sync-card {
+    width: min(420px, calc(100vw - 2rem)); padding: 1.6rem; border-radius: 16px; box-sizing: border-box;
+    background: #0b2a3a; color: #f3ead2; box-shadow: 0 30px 90px rgba(0, 0, 0, .6), 0 0 0 2px #ff6b2c;
+    font-family: 'Montserrat', system-ui, sans-serif;
+}
+.wr-sync-title { font-size: 1.15rem; font-weight: 800; margin-bottom: 1rem; }
+.wr-sync-bar { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .15); overflow: hidden; }
+.wr-sync-bar i { display: block; height: 100%; width: 4%; background: #ff6b2c; border-radius: 4px; transition: width .3s ease; }
+.wr-sync-bar.indet i { width: 35%; animation: wr-indet 1.2s ease-in-out infinite; }
+@keyframes wr-indet { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+.wr-sync-text { margin-top: .7rem; font-size: .85rem; opacity: .8; min-height: 1.2em; }
+@media (prefers-reduced-motion: reduce) { .wr-sync-bar.indet i { animation: none; } }

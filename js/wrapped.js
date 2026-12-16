@@ -654,7 +654,7 @@ async function wrRenderLanding() {
             <div class="wr-land-side">
                 <p class="wr-land-lead">${d.events} torneios, ${wrInt(d.rounds)} partidas e ${wrPct(d.winRate)}% de vitórias.</p>
                 <p class="wr-land-sub">${wrEsc(d.persona.title)}: ${wrEsc(d.persona.why)}.</p>
-                <button type="button" class="wr-btn wr-btn-main" onclick="openWrapped()">Ver meu Wrapped</button>
+                <button type="button" class="wr-btn wr-btn-main" onclick="wrStart()">Ver meu Wrapped</button>
                 ${d.lp ? '' : '<p class="wr-land-sub">Registre seus torneios no Log Pose para ver líder, dado e ordem de jogo no Wrapped.</p>'}
             </div>
         </div>` : `<p class="wr-land-msg">Sem torneios com resultados em ${WR.year} para este jogador.</p>`}
@@ -737,7 +737,7 @@ function wrShowPromo(d, id) {
         WR.bandaiId = id; WR.year = d.year;
         switchTab('wrapped');
         await WR.loading;
-        openWrapped();
+        wrStart();
     };
     ov.querySelector('.wr-promo-go').focus();
     wrAnimate(ov);
@@ -753,3 +753,59 @@ function wrMarkTabNew() {
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { wrMarkTabNew(); wrMaybeShowPromo(); });
 else { wrMarkTabNew(); wrMaybeShowPromo(); }
+
+
+// ── Sincroniza eventos novos antes de gerar o Wrapped ────────────────────────
+// Só é possível para jogadores com token no mapa Bandai; para os demais usa o cache.
+
+const WR_SYNC_TIMEOUT_MS = 120_000;
+let _wrStarting = false;
+
+async function wrStart() {
+    if (_wrStarting) return;
+    _wrStarting = true;
+    try {
+        const user = (App.usersWithToken || []).find(u => u.bandaiId === WR.bandaiId);
+        if (user && typeof fetchUserEvents === 'function') await wrSyncWithOverlay(user);
+        await wrRenderLanding();           // recalcula com o cache atualizado
+        if (WR.data) openWrapped();
+    } finally { _wrStarting = false; }
+}
+
+async function wrSyncWithOverlay(user) {
+    const ov = document.createElement('div');
+    ov.className = 'wr-promo wr-sync';
+    ov.setAttribute('role', 'alertdialog');
+    ov.setAttribute('aria-live', 'polite');
+    ov.innerHTML = `
+        <div class="wr-sync-card">
+            <div class="wr-sync-title">Buscando seus torneios mais recentes…</div>
+            <div class="wr-sync-bar"><i></i></div>
+            <div class="wr-sync-text">Conectando</div>
+        </div>`;
+    document.body.appendChild(ov);
+    const bar = ov.querySelector('.wr-sync-bar i'), txt = ov.querySelector('.wr-sync-text');
+    const onProgress = (text, pct) => {
+        txt.textContent = text;
+        bar.parentElement.classList.remove('indet');
+        bar.style.width = `${Math.max(4, Math.min(100, pct || 0))}%`;
+    };
+    bar.parentElement.classList.add('indet');
+    let failed = null;
+    try {
+        await Promise.race([
+            fetchUserEvents(user, onProgress),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('tempo esgotado')), WR_SYNC_TIMEOUT_MS)),
+        ]);
+    } catch (e) {
+        failed = e;
+        console.warn('[Wrapped] sync falhou, usando cache salvo:', e);
+    }
+    if (failed) {
+        ov.querySelector('.wr-sync-title').textContent = 'Não deu para sincronizar agora.';
+        txt.textContent = 'Vamos usar os dados já salvos.';
+        bar.parentElement.classList.remove('indet');
+        await sleep(1800);
+    }
+    ov.remove();
+}
