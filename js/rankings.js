@@ -21,6 +21,7 @@ function switchTab(tab) {
     show('agentTab', tab === 'agent');
     show('deckMapTab', tab === 'deckmap');
     show('matchmakerTab', tab === 'matchmaker');
+    show('wrappedTab', tab === 'wrapped');
     show('worstGenTab', tab === 'worst-generation');
 
     active('tabMyStats', tab === 'my-stats');
@@ -34,6 +35,7 @@ function switchTab(tab) {
     active('tabAgent', tab === 'agent');
     active('tabDeckMap', tab === 'deckmap');
     active('tabMatchmaker', tab === 'matchmaker');
+    active('tabWrapped', tab === 'wrapped');
 
     if (tab === 'rankings')    buildGlobalRankings();
     if (tab === 'profile')     { buildProfileSelect(); loadPlayerProfile(); }
@@ -45,6 +47,7 @@ function switchTab(tab) {
     if (tab === 'agent')       loadAgentTab();
     if (tab === 'deckmap')     loadDeckMapTab();
     if (tab === 'matchmaker')  loadMatchmakerTab();
+    if (tab === 'wrapped')     loadWrappedTab();
     if (tab === 'worst-generation') renderWorstGeneration(App.lastWorstGenerationUsers ?? undefined);
 }
 

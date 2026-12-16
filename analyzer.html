@@ -16,7 +16,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Pirata+One&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-matrix@2.0.1/dist/chartjs-chart-matrix.min.js"></script>
@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="css/components.css">
     <link rel="stylesheet" href="css/print.css">
     <link rel="stylesheet" href="css/yoko.css">
+    <link rel="stylesheet" href="css/wrapped.css">
     <link rel="stylesheet" href="css/mobile.css">
 
     <!-- Service Worker registration (PWA caching — independent of push) -->
@@ -236,6 +237,7 @@
         <button class="tab-btn" id="tabProfile"           onclick="switchTab('profile')">&#128100; Player Profile</button>
         <button class="tab-btn" id="tabMatchLog"             onclick="switchTab('match-log')">&#129527; Log Pose</button>
         <button class="tab-btn" id="tabDeckMap"              onclick="switchTab('deckmap')">&#128506; Deck Mapping</button>
+        <button class="tab-btn" id="tabWrapped"             onclick="switchTab('wrapped')">&#127873; Wrapped</button>
         <button class="tab-btn" id="tabMatchmaker"            onclick="switchTab('matchmaker')">&#127988; Matchmaker</button>
         <button class="tab-btn" id="tabWorstGen"             onclick="switchTab('worst-generation')" style="display:none">&#127987;&#65039; Worst Generation</button>
         <button class="tab-btn" id="tabTournaments"        onclick="switchTab('tournaments')" style="display:none">&#127941; Torneios</button>
@@ -1357,6 +1359,7 @@
     <div id="matchLogTab" style="display:none;"></div>
     <div id="agentTab"   style="display:none;"></div>
     <div id="matchmakerTab" style="display:none;"></div>
+    <div id="wrappedTab" style="display:none;"></div>
 
 <!-- Deck Mapping Tab -->
 <div id="deckMapTab" style="display:none;">
@@ -2024,6 +2027,7 @@
 <script src="js/agent.js"></script>
 <script src="js/deckmap.js"></script>
 <script src="js/matchmaker.js"></script>
+<script src="js/wrapped.js"></script>
 <script src="js/theme.js"></script>
 <script>
 // ── Inbox modal ───────────────────────────────────────────────────────────────
