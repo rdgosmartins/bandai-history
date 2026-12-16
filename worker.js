@@ -2205,6 +2205,45 @@ async function handleStoreDelete(request, env, cors, id) {
     return json({ ok: true }, 200, cors);
 }
 
+// ── Meu deck por torneio (escolha do próprio jogador no Tournament History) ────
+// KV: eventdecks:<userId> → { [bandaiEventId]: leaderId }
+
+const EVENT_DECKS_MAX = 5000;
+
+async function getEventDecks(env, userId) {
+    const raw = await env.AUTH_KV.get('eventdecks:' + userId);
+    return raw ? JSON.parse(raw) : {};
+}
+
+async function handleEventDecksGet(request, env, cors) {
+    const user = await authenticate(request, env);
+    if (!user) return json({ error: 'Unauthorized' }, 401, cors);
+    return json({ decks: await getEventDecks(env, user.id) }, 200, cors);
+}
+
+async function handleEventDeckPut(request, env, cors, eventId) {
+    const user = await authenticate(request, env);
+    if (!user) return json({ error: 'Unauthorized' }, 401, cors);
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(eventId)) return json({ error: 'eventId inválido' }, 400, cors);
+
+    let body;
+    try { body = await request.json(); } catch { return json({ error: 'Invalid JSON' }, 400, cors); }
+    const leaderId = String(body.leaderId ?? '').trim();
+    if (!/^[A-Za-z0-9-]{0,16}$/.test(leaderId)) return json({ error: 'leaderId inválido' }, 400, cors);
+
+    const decks = await getEventDecks(env, user.id);
+    if (leaderId) {
+        if (!(eventId in decks) && Object.keys(decks).length >= EVENT_DECKS_MAX) {
+            return json({ error: 'Limite de torneios atingido' }, 400, cors);
+        }
+        decks[eventId] = leaderId;
+    } else {
+        delete decks[eventId];
+    }
+    await env.AUTH_KV.put('eventdecks:' + user.id, JSON.stringify(decks));
+    return json({ ok: true, eventId, leaderId }, 200, cors);
+}
+
 // ── Deck Mapping: Events (torneio + deck list) ─────────────────────────────────
 
 function newDeckMapId() { return 'dmp_' + crypto.randomUUID().replace(/-/g, '').slice(0, 12); }
@@ -2412,6 +2451,10 @@ export default {
 
             const publicDecksMatch = path.match(/^\/decks\/public\/(.+)$/);
             if (publicDecksMatch && method === 'GET') return handlePublicDecks(request, env, cors, decodeURIComponent(publicDecksMatch[1]));
+
+            if (path === '/my-event-decks'       && method === 'GET')  return handleEventDecksGet(request, env, cors);
+            const eventDeckMatch = path.match(/^\/my-event-decks\/([^/]+)$/);
+            if (eventDeckMatch && method === 'PUT') return handleEventDeckPut(request, env, cors, decodeURIComponent(eventDeckMatch[1]));
 
             if (path === '/my-matches'           && method === 'GET')  return handleMatchesGet(request, env, cors);
             if (path === '/my-matches'           && method === 'POST') return handleMatchesPost(request, env, cors);

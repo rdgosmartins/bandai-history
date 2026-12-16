@@ -478,6 +478,14 @@
         .tourney-rounds-table td { padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--border); }
         .tourney-rounds-table tr:last-child td { border-bottom: none; }
 
+        /* Deck usado no torneio (dropdown na linha do histórico) */
+        .deck-cell { white-space: nowrap; cursor: default; }
+        .deck-pick { display: flex; align-items: center; gap: 0.4rem; }
+        .deck-pick img { width: 24px; height: 24px; object-fit: cover; border-radius: 4px; flex: 0 0 auto; }
+        .deck-select { max-width: 170px; font-size: 0.75rem; padding: 0.2rem 0.35rem; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--text); }
+        .deck-select:disabled { opacity: 0.6; }
+        .deck-na { color: var(--muted); }
+
         /* ── Achievements ──────────────────────────────────────────────────── */
         .achievements-grid {
             display: grid;

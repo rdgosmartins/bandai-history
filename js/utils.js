@@ -61,8 +61,8 @@ function sortTable(tableId, col) {
 
     rows.sort((a, b) => {
         const clean = v => v.replace(/[%#]/g, '').trim();
-        let av = clean(a.cells[col].textContent);
-        let bv = clean(b.cells[col].textContent);
+        let av = clean(a.cells[col].dataset.sort ?? a.cells[col].textContent);
+        let bv = clean(b.cells[col].dataset.sort ?? b.cells[col].textContent);
         // Convert DD/MM/YYYY → YYYY-MM-DD so date columns sort correctly
         const toIso = v => {
             const m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);

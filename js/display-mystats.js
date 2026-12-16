@@ -247,7 +247,8 @@ function displayResults(userName, totalW, totalL, periodMap, playerMap, eventDat
                 ? ` <span class="time-ext-badge" title="History endpoint returned ${ev._history_error}: ${ev._history_error_message || 'unavailable'}">HISTORY ${ev._history_error}</span>`
                 : '';
             const resultColor = evW > evL ? 'var(--win)' : evW < evL ? 'var(--loss)' : 'var(--muted)';
-            const cols = 8; // total column count
+            const cols = 9; // total column count
+            const evId = ev._event_id ?? ev.id ?? ev.event?.id ?? null;
 
             // ── Summary row ─────────────────────────────────────────────────
             const tr = document.createElement('tr');
@@ -255,6 +256,7 @@ function displayResults(userName, totalW, totalL, periodMap, playerMap, eventDat
             tr.innerHTML = `<td>${dateStr}${liveBadge}</td>
                 <td>${storeStr}</td>
                 <td>${evName}${historyBadge}</td>
+                <td class="deck-cell" data-event-id="${evId != null ? String(evId).replace(/[^A-Za-z0-9_-]/g, '') : ''}" data-sort=""><span class="deck-na">…</span></td>
                 <td class="td-num" style="color:${resultColor};font-weight:600">${evW}-${evL}</td>
                 <td class="td-num">${evGW}-${evGL}</td>
                 <td class="td-num">${ptsStr}</td>
@@ -289,7 +291,8 @@ function displayResults(userName, totalW, totalL, periodMap, playerMap, eventDat
             }
             roundsHtml += '</tbody></table></div>';
 
-            tr.addEventListener('click', () => {
+            tr.addEventListener('click', e => {
+                if (e.target.closest('.deck-cell')) return;
                 const isExpanded = tr.classList.toggle('expanded');
                 if (isExpanded) {
                     const expandTr = document.createElement('tr');
@@ -305,6 +308,7 @@ function displayResults(userName, totalW, totalL, periodMap, playerMap, eventDat
             tourneyBody.appendChild(tr);
         }
 
+        eventDecksHydrate();
     }
 
     displayMonthly(eventData);
