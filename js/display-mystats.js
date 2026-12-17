@@ -220,7 +220,13 @@ function displayResults(userName, totalW, totalL, periodMap, playerMap, eventDat
     if (eventData) {
         const tourneyBody = document.getElementById('tourneyBody');
         tourneyBody.innerHTML = '';
-        const evList = [...eventData].reverse(); // newest first
+        // Ordem padrão: data decrescente (mais recente primeiro), independente da ordem de entrada
+        const evList = [...eventData].sort((x, y) => String(y?._start_datetime || '').localeCompare(String(x?._start_datetime || '')));
+        sortState['tourneyTable_0'] = true; // próximo clique em "Date" vai para crescente
+        document.querySelectorAll('#tourneyTable thead th').forEach((th, i) => {
+            th.classList.remove('sorted-asc', 'sorted-desc');
+            if (i === 0) th.classList.add('sorted-desc');
+        });
 
         for (const ev of evList) {
             if (!ev?.rounds) continue;
