@@ -2245,7 +2245,7 @@ async function handleEventDeckPut(request, env, cors, eventId) {
 }
 
 // ── Notas por round (dado + turno ímpar/par) ───────────────────────────────────
-// KV: roundnotes:<userId> → { [eventId]: { [roundIdx]: { d: 1 (ganhou o dado), f: 'odd'|'even', n: 'nota de texto' }, e: { n: 'nota geral do torneio' } } }
+// KV: roundnotes:<userId> → { [eventId]: { [roundIdx]: { d: 1 (ganhou o dado), f: 'odd'|'even', n: 'nota de texto', o: 'líder do oponente' }, e: { n: 'nota geral do torneio' } } }
 // 'odd' = jogou nos turnos ímpares (foi primeiro); 'even' = foi segundo.
 
 async function getRoundNotes(env, userId) {
@@ -2271,6 +2271,15 @@ async function handleRoundNotePut(request, env, cors, eventId, roundIdx) {
         return json({ error: 'wentFirst inválido' }, 400, cors);
     }
 
+    // Líder do deck do oponente (ex.: "OP05-041"); vazio/null limpa. Só vale para rounds.
+    let oppLeader;
+    if (body.oppLeader !== undefined) {
+        if (roundIdx === 'event') return json({ error: 'oppLeader só vale para rounds' }, 400, cors);
+        if (body.oppLeader === null || body.oppLeader === '') oppLeader = '';
+        else if (typeof body.oppLeader === 'string' && /^[A-Za-z0-9_-]{1,20}$/.test(body.oppLeader)) oppLeader = body.oppLeader;
+        else return json({ error: 'oppLeader inválido' }, 400, cors);
+    }
+
     // Nota de texto: até 600 caracteres por round e 2000 para o torneio ("event")
     let noteText;
     if (body.note !== undefined) {
@@ -2288,6 +2297,7 @@ async function handleRoundNotePut(request, env, cors, eventId, roundIdx) {
     const slot = roundIdx === 'event' ? 'e' : roundIdx; // 'e' guarda a nota geral do torneio
     const cur = ev[slot] || {};
     if (noteText !== undefined) { if (noteText) cur.n = noteText; else delete cur.n; }
+    if (oppLeader !== undefined) { if (oppLeader) cur.o = oppLeader; else delete cur.o; }
     if (body.wonDice   !== undefined) { if (body.wonDice) cur.d = 1; else delete cur.d; }
     if (body.wentFirst !== undefined) { if (body.wentFirst) cur.f = body.wentFirst; else delete cur.f; }
 

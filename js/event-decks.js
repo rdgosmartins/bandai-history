@@ -35,18 +35,22 @@ function _edLeaderName(id) {
 }
 
 // Opções montadas uma vez por render: "Mais usados" (top 5 do próprio jogador) + todos os líderes.
-function _edOptionsHtml() {
+function _edOptionsHtml(topOverride, topLabel) {
     const seen = new Set();
     const leaders = DM_LEADERS.filter(l => !seen.has(l.id) && seen.add(l.id));
     const opt = (id, name) => `<option value="${_dmEsc(id)}">${_dmEsc(id)} · ${_dmEsc(name)}</option>`;
 
-    const counts = {};
-    for (const id of Object.values(EventDecks.map)) counts[id] = (counts[id] || 0) + 1;
-    const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id]) => id);
+    // topOverride: lista de ids já ordenada (usado pelo modal para o deck do oponente)
+    let top = topOverride;
+    if (!top) {
+        const counts = {};
+        for (const id of Object.values(EventDecks.map)) counts[id] = (counts[id] || 0) + 1;
+        top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id]) => id);
+    }
 
     let html = '<option value="">— deck —</option>';
     if (top.length) {
-        html += `<optgroup label="Mais usados">${top.map(id => opt(id, _edLeaderName(id))).join('')}</optgroup>`;
+        html += `<optgroup label="${_dmEsc(topLabel || 'Mais usados')}">${top.map(id => opt(id, _edLeaderName(id))).join('')}</optgroup>`;
     }
     // Todos os líderes agrupados por coleção, em ordem de lançamento (promos por último)
     const bySet = new Map();

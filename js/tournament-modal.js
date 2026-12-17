@@ -3,7 +3,7 @@
 // dado/turno e anotação por partida, mais uma anotação geral do torneio.
 // Requires: round-notes.js (RoundNotes, _rnLoad, _rnGet, _rnStore), event-decks.js
 //           (EventDecks, _edIsOwnHistory, _edLoad, _edLeaderName), deckmap.js (_dmLeaderImgUrl)
-// Backend:  PUT /my-round-notes/:eventId/:round   { note?, wonDice?, wentFirst? }
+// Backend:  PUT /my-round-notes/:eventId/:round   { note?, wonDice?, wentFirst?, oppLeader? }
 //           PUT /my-round-notes/:eventId/event    { note }   (nota geral do torneio)
 // As notas são privadas: só o dono do histórico lê e edita.
 
@@ -76,6 +76,7 @@ function tmEnsureOverlay() {
     ov.addEventListener('pointerdown', e => { if (e.target === ov) closeTourneyModal(); });
     ov.addEventListener('click', tmOnClick);
     ov.addEventListener('input', tmOnInput);
+    ov.addEventListener('change', e => { if (e.target.matches?.('select.tm-oppdeck')) tmOnOppDeck(e.target); });
     ov.addEventListener('focusout', e => { if (e.target.matches?.('textarea.tm-note')) tmFlush(e.target.dataset.slot); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTourneyModal(); });
     return ov;
@@ -185,12 +186,14 @@ function tmRoundCard(eventId, r, i, own) {
     const h2h = pid && App.playerResults?.[pid] && (App.playerResults[pid][0] + App.playerResults[pid][1]) > 1
         ? `<small class="tm-h2h" title="Confrontos totais contra este jogador">Histórico: ${App.playerResults[pid][0]}V–${App.playerResults[pid][1]}D</small>` : '';
     const n = own ? _rnGet(eventId, i) : {};
+    const oppDeck = n.o || '';
+    const oppDeckHtml = oppDeck ? `<span class="tm-opp-deck"><img src="${_dmLeaderImgUrl(oppDeck)}" alt="" onerror="this.style.display='none'">${tmEsc(_edLeaderName(oppDeck))}</span>` : '';
 
     return `
     <article class="tm-round ${r.is_win ? 'w' : 'l'}" id="tmRound${i}" data-round="${i}">
         <div class="tm-round-top">
             <span class="tm-rn">R${i + 1}</span>
-            <div class="tm-opp"><strong>${tmEsc(opp)}</strong>${h2h}</div>
+            <div class="tm-opp"><strong>${tmEsc(opp)}</strong>${h2h}${oppDeckHtml}</div>
             <span class="tm-result">${r.is_win ? 'Vitória' : 'Derrota'} <b>${gw}–${gl}</b></span>
         </div>
         ${own ? `
@@ -201,6 +204,9 @@ function tmRoundCard(eventId, r, i, own) {
                 <button type="button" data-round="${i}" data-turn="odd"  class="${n.f === 'odd'  ? 'on' : ''}">Ímpar</button>
                 <button type="button" data-round="${i}" data-turn="even" class="${n.f === 'even' ? 'on' : ''}">Par</button>
             </span>
+            <label class="tm-oppsel">Deck do oponente
+                <select class="tm-oppdeck" data-round="${i}" aria-label="Deck do oponente na rodada ${i + 1}">${tmOppOptions(eventId, oppDeck)}</select>
+            </label>
         </div>
         <textarea class="tm-note" data-slot="${i}" maxlength="${TM_MAX_ROUND}" rows="2"
             placeholder="Anote o que aconteceu: leitura do deck do oponente, plano, erro, jogada decisiva…">${tmEsc(n.n || '')}</textarea>
@@ -208,7 +214,49 @@ function tmRoundCard(eventId, r, i, own) {
     </article>`;
 }
 
+// Opções do deck do oponente: "Mais enfrentados" (de todos os registros) + líderes por coleção
+function tmOppOptions(eventId, current) {
+    if (typeof _edOptionsHtml !== 'function' || typeof DM_LEADERS === 'undefined') return '<option value="">— deck —</option>';
+    const counts = {};
+    for (const ev of Object.values(RoundNotes.map)) for (const k in ev) { const o = ev[k]?.o; if (o) counts[o] = (counts[o] || 0) + 1; }
+    const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id]) => id);
+    let html = _edOptionsHtml(top, 'Mais enfrentados');
+    // Garante que um líder salvo fora da lista (carta nova) continue selecionável
+    if (current && !DM_LEADERS.some(l => l.id === current)) html += `<option value="${tmEsc(current)}">${tmEsc(current)}</option>`;
+    return html.replace(`value="${tmEsc(current)}">`, `value="${tmEsc(current)}" selected>`);
+}
+
 // ── Interações ───────────────────────────────────────────────────────────────
+
+async function tmOnOppDeck(sel) {
+    const cur = TourneyModal.current;
+    if (!cur?.own) return;
+    const round = sel.dataset.round;
+    const note = _rnGet(cur.id, round);
+    const prev = note.o || '';
+    if (sel.value === prev) return;
+    sel.disabled = true;
+    try {
+        const res = await apiFetch(`/my-round-notes/${encodeURIComponent(cur.id)}/${round}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ oppLeader: sel.value }),
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const next = { ...note };
+        if (sel.value) next.o = sel.value; else delete next.o;
+        _rnStore(cur.id, round, next);
+        // Atualiza o rótulo ao lado do nome do oponente
+        const opp = sel.closest('.tm-round').querySelector('.tm-opp');
+        opp.querySelector('.tm-opp-deck')?.remove();
+        if (sel.value) opp.insertAdjacentHTML('beforeend', `<span class="tm-opp-deck"><img src="${_dmLeaderImgUrl(sel.value)}" alt="" onerror="this.style.display='none'">${tmEsc(_edLeaderName(sel.value))}</span>`);
+    } catch {
+        sel.value = prev;
+        alert('Não consegui salvar o deck do oponente. Tente de novo.');
+    } finally {
+        sel.disabled = false;
+    }
+}
 
 function tmAutosize(ta) { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 320) + 'px'; }
 
