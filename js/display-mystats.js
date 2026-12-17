@@ -253,7 +253,7 @@ function displayResults(userName, totalW, totalL, periodMap, playerMap, eventDat
             // ── Summary row ─────────────────────────────────────────────────
             const tr = document.createElement('tr');
             tr.className = 'tourney-row' + (isLive ? ' live-row' : '');
-            tr.innerHTML = `<td>${dateStr}${liveBadge}</td>
+            tr.innerHTML = `<td data-sort="${ev._start_datetime || ''}">${dateStr}${liveBadge}</td>
                 <td>${storeStr}</td>
                 <td>${evName}${historyBadge}</td>
                 <td class="deck-cell" data-event-id="${evId != null ? String(evId).replace(/[^A-Za-z0-9_-]/g, '') : ''}" data-sort=""><span class="deck-na">…</span></td>

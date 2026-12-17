@@ -46,10 +46,22 @@ function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 // ── Sortable tables ────────────────────────────────────────────────────────
 
 const sortState = {};
+
+// Datas viram um número comparável (AAAAMMDDhhmm), então a ordem real é ano → mês → dia → hora.
+// Aceita "DD/MM/AAAA" (com texto depois, ex.: badge LIVE), "AAAA-MM-DD[Thh:mm]" e "AAAA-MM".
+function _sortDateKey(v) {
+    let m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if (m) return Number(`${m[3]}${m[2]}${m[1]}0000`);
+    m = v.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+    if (m) return Number(`${m[1]}${m[2]}${m[3]}${m[4] || '00'}${m[5] || '00'}`);
+    m = v.match(/^(\d{4})-(\d{2})$/);
+    if (m) return Number(`${m[1]}${m[2]}000000`);
+    return null;
+}
+
 function sortTable(tableId, col) {
     const table = document.getElementById(tableId);
     const tbody = table.querySelector('tbody');
-    const rows  = Array.from(tbody.querySelectorAll('tr'));
     const key   = tableId + '_' + col;
     const asc   = sortState[key] !== true;
     sortState[key] = asc;
@@ -59,21 +71,27 @@ function sortTable(tableId, col) {
         if (i === col) th.classList.add(asc ? 'sorted-asc' : 'sorted-desc');
     });
 
-    rows.sort((a, b) => {
-        const clean = v => v.replace(/[%#]/g, '').trim();
-        let av = clean(a.cells[col].dataset.sort ?? a.cells[col].textContent);
-        let bv = clean(b.cells[col].dataset.sort ?? b.cells[col].textContent);
-        // Convert DD/MM/YYYY → YYYY-MM-DD so date columns sort correctly
-        const toIso = v => {
-            const m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-            return m ? `${m[3]}-${m[2]}-${m[1]}` : v;
-        };
-        av = toIso(av); bv = toIso(bv);
+    // Linhas expandidas (detalhe de rounds) acompanham a linha do torneio em vez de serem ordenadas sozinhas
+    const groups = [];
+    for (const r of tbody.querySelectorAll(':scope > tr')) {
+        if (r.classList.contains('tourney-expand-row') && groups.length) groups[groups.length - 1].extra.push(r);
+        else groups.push({ row: r, extra: [] });
+    }
+
+    const clean = v => v.replace(/[%#]/g, '').trim();
+    const val = g => {
+        const c = g.row.cells[col];
+        return c ? clean(c.dataset.sort || c.textContent) : '';
+    };
+    groups.sort((a, b) => {
+        const av = val(a), bv = val(b);
+        const ad = _sortDateKey(av), bd = _sortDateKey(bv);
+        if (ad != null && bd != null) return asc ? ad - bd : bd - ad;
         const an = parseFloat(av), bn = parseFloat(bv);
         if (!isNaN(an) && !isNaN(bn)) return asc ? an - bn : bn - an;
         return asc ? av.localeCompare(bv) : bv.localeCompare(av);
     });
-    rows.forEach(r => tbody.appendChild(r));
+    for (const g of groups) { tbody.appendChild(g.row); g.extra.forEach(x => tbody.appendChild(x)); }
 }
 
 // ── Shared win-rate helper ───────────────────────────────────────────────────
