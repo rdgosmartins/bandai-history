@@ -249,13 +249,15 @@ function displayResults(userName, totalW, totalL, periodMap, playerMap, eventDat
             const resultColor = evW > evL ? 'var(--win)' : evW < evL ? 'var(--loss)' : 'var(--muted)';
             const cols = 9; // total column count
             const evId = ev._event_id ?? ev.id ?? ev.event?.id ?? null;
+            const evKey = evId != null ? String(evId).replace(/[^A-Za-z0-9_-]/g, '') : '';
+            if (evKey && typeof tmRegister === 'function') tmRegister(evKey, ev);
 
             // ── Summary row ─────────────────────────────────────────────────
             const tr = document.createElement('tr');
             tr.className = 'tourney-row' + (isLive ? ' live-row' : '');
             tr.innerHTML = `<td data-sort="${ev._start_datetime || ''}">${dateStr}${liveBadge}</td>
                 <td>${storeStr}</td>
-                <td>${evName}${historyBadge}</td>
+                <td>${evName}${historyBadge}${evKey ? ` <button type="button" class="tm-open tm-open-inline" data-event-id="${evKey}" title="Abrir detalhes e anotações" aria-label="Abrir detalhes do torneio">Detalhes</button>` : ''}</td>
                 <td class="deck-cell" data-event-id="${evId != null ? String(evId).replace(/[^A-Za-z0-9_-]/g, '') : ''}" data-sort=""><span class="deck-na">…</span></td>
                 <td class="td-num" style="color:${resultColor};font-weight:600">${evW}-${evL}</td>
                 <td class="td-num">${evGW}-${evGL}</td>
@@ -265,6 +267,7 @@ function displayResults(userName, totalW, totalL, periodMap, playerMap, eventDat
 
             // Build rounds HTML once, insert/remove dynamically on click
             let roundsHtml = `<div class="tourney-rounds-wrap">
+                ${evKey ? `<div class="tourney-rounds-head"><button type="button" class="tm-open" data-event-id="${evKey}">Abrir detalhes e anotações</button></div>` : ''}
                 <table class="tourney-rounds-table">
                     <thead><tr>
                         <th>Round</th><th>Opponent</th><th>Result</th><th>Games</th><th>Dado</th><th>Turno</th>
@@ -294,7 +297,7 @@ function displayResults(userName, totalW, totalL, periodMap, playerMap, eventDat
             roundsHtml += '</tbody></table></div>';
 
             tr.addEventListener('click', e => {
-                if (e.target.closest('.deck-cell')) return;
+                if (e.target.closest('.deck-cell, .tm-open')) return;
                 const isExpanded = tr.classList.toggle('expanded');
                 if (isExpanded) {
                     const expandTr = document.createElement('tr');
