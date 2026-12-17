@@ -48,7 +48,17 @@ function _edOptionsHtml() {
     if (top.length) {
         html += `<optgroup label="Mais usados">${top.map(id => opt(id, _edLeaderName(id))).join('')}</optgroup>`;
     }
-    html += `<optgroup label="Todos os líderes">${leaders.map(l => opt(l.id, l.n)).join('')}</optgroup>`;
+    // Todos os líderes agrupados por coleção, em ordem de lançamento (promos por último)
+    const bySet = new Map();
+    for (const l of leaders) {
+        const code = setCodeOfCard(l.id);
+        if (!bySet.has(code)) bySet.set(code, []);
+        bySet.get(code).push(l);
+    }
+    for (const code of [...bySet.keys()].sort(compareSetCodes)) {
+        const list = bySet.get(code).sort((a, b) => a.id.localeCompare(b.id));
+        html += `<optgroup label="${_dmEsc(setLabel(code))}">${list.map(l => opt(l.id, l.n)).join('')}</optgroup>`;
+    }
     return html;
 }
 

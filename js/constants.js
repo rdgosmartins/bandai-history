@@ -31,6 +31,62 @@ const SET_PERIODS = [
     // nenhum ajuste manual em outros arquivos.
 ];
 
+// Data de lançamento (inglês) de cada coleção, usada para ordenar listas de líderes/decks
+// por ordem de lançamento. Fonte: Limitless TCG. Códigos que não estão aqui caem no
+// SET_PERIODS (ex.: "OP-14 / EB-04" vale para OP14 e EB04); se também não estiverem
+// lá, ficam depois das coleções datadas, em ordem numérica. Promos (P-xxx) vão por último.
+const SET_RELEASE = {
+    OP01: '2022-12-02', ST01: '2022-12-02', ST02: '2022-12-02', ST03: '2022-12-02', ST04: '2022-12-02',
+    ST05: '2023-02-03', OP02: '2023-03-10', ST06: '2023-03-10', OP03: '2023-06-30', ST07: '2023-06-30',
+    ST08: '2023-08-11', ST09: '2023-08-11', OP04: '2023-09-22', ST10: '2023-11-10', OP05: '2023-12-08',
+    ST11: '2024-02-02', OP06: '2024-03-15', ST12: '2024-03-15', ST13: '2024-04-19', EB01: '2024-05-03',
+    OP07: '2024-06-28', ST14: '2024-08-16', OP08: '2024-09-13',
+    ST15: '2024-10-25', ST16: '2024-10-25', ST17: '2024-10-25', ST18: '2024-10-25', ST19: '2024-10-25', ST20: '2024-10-25',
+    PRB01: '2024-11-08', OP09: '2024-12-13', ST21: '2025-03-14', OP10: '2025-03-21', EB02: '2025-05-09',
+    OP11: '2025-06-06', ST23: '2025-06-06', ST24: '2025-06-06', ST25: '2025-06-06', ST26: '2025-06-06', ST27: '2025-06-06', ST28: '2025-06-06',
+    OP12: '2025-08-22', ST22: '2025-09-05', PRB02: '2025-10-03', OP13: '2025-11-07',
+    OP14: '2026-01-16', EB04: '2026-01-16', ST29: '2026-01-16', EB03: '2026-02-20', OP15: '2026-04-03',
+    OP16: '2026-06-12', ST30: '2026-06-12',
+    ST31: '2026-07-31', ST32: '2026-07-31', ST33: '2026-07-31', ST34: '2026-07-31', ST35: '2026-07-31', ST36: '2026-07-31',
+    OP17: '2026-08-28', EB05: '2026-10-30', OP18: '2026-11-20',
+};
+
+// Código da coleção a partir do id da carta ("OP03-040" → "OP03"); promos ("P-117") → "P".
+function setCodeOfCard(id) {
+    const m = /^([A-Za-z]+\d+)-/.exec(id || '');
+    return m ? m[1].toUpperCase() : (/^P-/i.test(id || '') ? 'P' : '');
+}
+
+// Data de lançamento (ISO) de um código de coleção, ou null se desconhecida.
+function setReleaseDate(code) {
+    if (SET_RELEASE[code]) return SET_RELEASE[code];
+    const hy = code.replace(/^([A-Z]+)(\d+)$/, '$1-$2');
+    const p = SET_PERIODS.find(x => x.date && new RegExp(`\\b${hy}\\b`).test(x.name));
+    return p ? p.date.toISOString().slice(0, 10) : null;
+}
+
+// Chave de ordenação: [grupo, data, família, número]. Datadas primeiro, depois sem data, promos por último.
+const _SET_FAMILY_ORDER = { OP: 0, EB: 1, PRB: 2, ST: 3 };
+function setSortKey(code) {
+    if (code === 'P' || !code) return [2, '', 9, 0];
+    const m = /^([A-Z]+)(\d+)$/.exec(code);
+    const fam = m ? (_SET_FAMILY_ORDER[m[1]] ?? 8) : 8, num = m ? +m[2] : 0;
+    const d = setReleaseDate(code);
+    return d ? [0, d, fam, num] : [1, '', fam, num];
+}
+function compareSetCodes(a, b) {
+    const ka = setSortKey(a), kb = setSortKey(b);
+    return ka[0] - kb[0] || ka[1].localeCompare(kb[1]) || ka[2] - kb[2] || ka[3] - kb[3];
+}
+
+// Nome amigável: "OP-03 · Pillars of Strength" quando existir em SET_PERIODS; senão o código.
+function setLabel(code) {
+    if (code === 'P' || !code) return 'Promos';
+    const hy = code.replace(/^([A-Z]+)(\d+)$/, '$1-$2');
+    const p = SET_PERIODS.find(x => new RegExp(`\\b${hy}\\b`).test(x.name));
+    return p ? p.name : hy;
+}
+
 const REGIONALS = [
     { date: "2025-08-02", name: "One Piece Offline Regionals 02/05 - Day 1" },
     { date: "2025-08-03", name: "One Piece Offline Regionals 02/05 - Day 2" },
